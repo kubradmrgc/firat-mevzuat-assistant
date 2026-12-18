@@ -1,6 +1,78 @@
 # Fırat Üniversitesi Mevzuat Asistanı
 
-[mevzuat.firat.edu.tr](https://mevzuat.firat.edu.tr/) üzerindeki yürürlükteki belgelere dayanarak, kaynak göstererek yanıt veren asistan.
+[mevzuat.firat.edu.tr](https://mevzuat.firat.edu.tr/) üzerindeki yürürlükteki yönetmelik ve yönergelere dayanarak soruları yanıtlayan, her yanıtta dayandığı madde ve PDF sayfasını gösteren asistan. Mevzuatta dayanağı olmayan sorularda tahmin yürütmez; sabit bir ret cümlesiyle yanıt verir.
+
+![Kaynaklı yanıt: devam zorunluluğu sorusu, dört yönetmelikten madde ve sayfa bilgisiyle](docs/img/yanit-kaynaklar.png)
+
+**İçindekiler:** [Öne çıkanlar](#öne-çıkanlar) · [Ekran görüntüleri](#ekran-görüntüleri) · [Nasıl çalışır](#nasıl-çalışır) · [Proje durumu](#proje-durumu) · [Veri analizi bulguları](#veri-analizi-bulguları) · [Ölçüm sonuçları](#ölçüm-sonuçları) · [Docker ile çalıştırma](#docker-ile-çalıştırma) · [Geliştirme](#kurulum-geliştirme)
+
+## Öne çıkanlar
+
+- **Yalnızca mevzuattan yanıt:** Yanıttaki her sayı seçilen hükümlerde de geçmek zorunda; geçmiyorsa yanıt gösterilmez. Dayanak bulunamazsa sabit ret cümlesi döner.
+- **Doğrulanabilir kaynak kartları:** Alıntı modelin yazdığı metin değil, PDF'ten çıkan hükmün kendisi. "PDF'te aç" bağlantısı belgeyi doğru sayfada açar.
+- **Çelişkileri saklamaz:** Yürürlükteki iki belge farklı süre veriyorsa asistan birini seçmez, ikisini de kaynağıyla gösterir.
+- **Güncel sürüm:** Sitede aynı anda yürürlükte görünen eski sürümler ayıklanır; belirsiz durumlar yetkili birimin onayına bırakılır.
+- **Kurumsal tasarım:** Renk, yazı tipi ve köşe değerleri sitenin kendi CSS değişkenlerinden alındı. Tam sayfa asistan ve siteye tek satırla eklenen pencere (widget) var; telefonda tam ekran açılır.
+- **Kişisel veri tutmaz:** Soru metni günlüğe yazılmaz; konuşma yalnızca tarayıcı sekmesinde saklanır.
+- **Yerelde çalışır:** Varsayılan dil modeli kurum sunucusundaki ekran kartında çalışır (Ollama); istenirse `.env` ile Claude, Groq veya Gemini seçilir.
+
+## Ekran görüntüleri
+
+Görüntüler Docker ile çalışan asistandan, yerel `qwen2.5:7b` modeliyle alınmıştır.
+
+| Çelişen hükümler | Kapsam dışı soru |
+|---|---|
+| ![Muafiyet başvuru süresi: yönetmelikte bir ay, yönergede iki hafta; ikisi de kaynağıyla gösteriliyor](docs/img/celiski.png) | ![Yemekhane sorusuna sabit ret cümlesi](docs/img/kapsam-disi-ret.png) |
+| Muafiyet başvurusunda yönetmelik "bir ay", yönerge "2 hafta" diyor; asistan ikisini de gösterir. | Mevzuatta dayanağı olmayan sorularda model hiç tahmin yürütmez. |
+
+| Siteye eklenen pencere (widget) | Telefon |
+|---|---|
+| ![Örnek bir sayfanın sağ altında açılan asistan penceresi](docs/img/widget.png) | <img src="docs/img/mobil.png" alt="Telefonda hazırlık sınıfı devam sorusunun yanıtı" width="300"> |
+| Tek satırlık `<script>` ile her sayfaya eklenir; sitenin stilleriyle çakışmaz. Arka plandaki sayfa yalnızca gösterim için hazırlanmış nötr bir örnektir. | Telefonda asistan tam ekran kullanılır. Kaynak kartlarındaki uzun hükümler kısaltılır, "Hükmün tamamını göster" ile açılır. |
+
+<details>
+<summary>Karşılama ekranı</summary>
+
+![Örnek sorularla karşılama ekranı](docs/img/karsilama.png)
+
+</details>
+
+## Nasıl çalışır
+
+```mermaid
+flowchart LR
+    subgraph Veri["Veri hazırlığı (gecelik)"]
+        S[mevzuat.firat.edu.tr] --> I[Toplama<br/>PDF, OCR, sürüm kararları]
+        I --> R[(SQLite<br/>belge ve sayfa metni)]
+        R --> X[İndeksleme<br/>madde bazlı parçalar]
+        X --> Q[(Qdrant<br/>BGE-M3 + BM25)]
+    end
+    subgraph Soru["Soru-yanıt"]
+        U[Kullanıcı] --> N[Nginx] --> A[FastAPI]
+        A --> H[Hibrit arama<br/>RRF]
+        H --> Q
+        H --> M1[Model: ilgili<br/>hükümleri seçer]
+        M1 --> M2[Model: yalnızca seçilen<br/>hükümlerle yanıt yazar]
+        M2 --> D[Kod denetimi<br/>sayılar, kaynaklar, çelişkiler]
+        D -->|SSE| U
+    end
+```
+
+1. Belgeler siteden toplanır; taranmış sayfalar Türkçe OCR ile okunur, eski sürümler ayıklanır.
+2. Metin madde, fıkra ve bent sınırlarından bölünür; her parça belge, madde ve sayfa bilgisini taşır.
+3. Soru hem anlam (BGE-M3) hem sözcük (Türkçe BM25) ile aranır, sonuçlar RRF ile birleştirilir.
+4. Model önce soruyu yanıtlayan hükümleri seçer, sonra yalnızca onları görerek yanıt yazar.
+5. Kod, yanıttaki sayıların kaynakta geçtiğini denetler, kaynak kartlarını ve bilinen çelişkileri ekler.
+
+| Katman | Teknoloji |
+|---|---|
+| Veri ve arama | Python 3.12, SQLite, Tesseract OCR, Qdrant, BGE-M3, BM25 |
+| Dil modeli | Ollama (`qwen2.5:7b`), isteğe bağlı Claude / Groq / Gemini |
+| API | FastAPI, Server-Sent Events |
+| Arayüz | React 19, TypeScript, Vite |
+| Dağıtım | Docker Compose, Nginx |
+
+## Proje durumu
 
 | Aşama | Durum |
 |---|---|
