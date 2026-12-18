@@ -1,0 +1,40 @@
+{
+  "conflicts": [
+    {
+      "topic": "Muafiyet başvurusunun süresi",
+      "keywords": [
+        ["muaf", "saydır", "intibak"],
+        ["süre", "kaç gün", "kaç hafta", "kaç ay", "ne zaman", "hangi tarih", "son tarih", "son gün", "geç kal", "kaçır", "iki hafta", "2 hafta", "bir ay", "1 ay"]
+      ],
+      "sides": [
+        {"document_id": 140, "label": "Madde 9", "value": "bir ay"},
+        {"document_id": 90, "label": "Madde 5", "value": "2 hafta"}
+      ],
+      "exclude": ["itiraz"]
+    },
+    {
+      "topic": "Tıp Fakültesinde sınav sonucuna itiraz süresi",
+      "keywords": [
+        ["tıp", "staj", "ders kurulu", "komite"],
+        ["itiraz", "maddi hata", "yanlış oku"]
+      ],
+      "sides": [
+        {"document_id": 180, "label": "Madde 25", "value": "yedi gün"},
+        {"document_id": 182, "label": "Madde 24", "value": "5 (beş) iş günü"}
+      ],
+      "exclude": ["sonuçlan"]
+    },
+    {
+      "topic": "Hazırlık sınıfından muafiyette sınav belgesinin yaşı",
+      "keywords": [
+        ["hazırlık", "yabancı dil", "ingilizce", "yds", "yökdil", "toefl"],
+        ["muaf", "geçerli", "kaç yıl", "son iki yıl", "son üç yıl", "kaç yıllık"]
+      ],
+      "sides": [
+        {"document_id": 98, "label": "Madde 16", "value": "Son üç yıl"},
+        {"document_id": 99, "label": "Madde 8", "value": "Son iki yıl"}
+      ],
+      "exclude": ["arapça", "ilahiyat", "doktora", "yüksek lisans"]
+    }
+  ]
+}
