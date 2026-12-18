@@ -4,8 +4,9 @@
 #   LOGO_ORIGIN      logonun yüklendiği adres
 # Nginx'in kendi değişkenleri ($host gibi) envsubst tarafından değiştirilmez.
 
-# Nginx düzeyinde ikinci bir sınır: aynı adresten dakikada en çok 20 soru, ani 5 soruluk artışa izin.
-limit_req_zone $binary_remote_addr zone=soru:10m rate=20r/m;
+# Nginx düzeyinde yalnızca sel koruması: dakikada 30 soru, ani 20 soruluk artışa izin. Asıl sınır API'dedir
+# (RATE_LIMIT_PER_MINUTE, varsayılan 10) ve önce o devreye girer; kullanıcı Türkçe açıklamasını görür.
+limit_req_zone $binary_remote_addr zone=soru:10m rate=30r/m;
 limit_req_status 429;
 
 upstream api {
@@ -41,7 +42,8 @@ server {
 
     # Soru akışı: SSE yanıtı tamponlanmadan, geldiği anda istemciye iletilir.
     location = /api/ask {
-        limit_req zone=soru burst=5 nodelay;
+        limit_req zone=soru burst=20 nodelay;
+        error_page 429 = @cok_sik;
         client_max_body_size 8k;
         proxy_pass http://api;
         proxy_http_version 1.1;
@@ -54,6 +56,12 @@ server {
         proxy_cache off;
         proxy_read_timeout 600s;
         proxy_send_timeout 600s;
+    }
+
+    # Arayüz hata gövdesini JSON bekler ({"detail": ...}); Nginx'in HTML sayfası yerine bu döner.
+    location @cok_sik {
+        default_type application/json;
+        return 429 '{"detail": "\u00c7ok s\u0131k soru g\u00f6nderdiniz. L\u00fctfen bir dakika sonra yeniden deneyin."}';
     }
 
     location /api/ {

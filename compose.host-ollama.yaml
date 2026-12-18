@@ -1,0 +1,17 @@
+# Ollama container'ı yerine bu bilgisayarda zaten çalışan Ollama'yı kullanır (yerel geliştirme).
+#   docker compose -f compose.yaml -f compose.host-ollama.yaml up -d qdrant api web
+# Bilgisayardaki Ollama'da modeller yüklü olmalıdır (ollama pull bge-m3, ollama pull <LLM_MODEL>).
+# Docker Desktop (Windows/macOS) host.docker.internal adını kendisi çözer ve bilgisayarın 127.0.0.1'ine iletir.
+# Sunucuda kullanmayın; orada Ollama container'ı GPU ile çalışır.
+x-host-ollama: &host-ollama
+  environment:
+    OLLAMA_URL: http://host.docker.internal:11434
+  depends_on: !override
+    qdrant:
+      condition: service_started
+
+services:
+  api:
+    <<: *host-ollama
+  index:
+    <<: *host-ollama
