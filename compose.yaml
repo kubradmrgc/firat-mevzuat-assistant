@@ -83,6 +83,51 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # --- Tek seferlik işler: docker compose --profile jobs run --rm <iş> ---
+  # Sıra: models → ingest → index. Güncelleme için deploy/update.sh.
+
+  # Gömme modelini ve (LLM_PROVIDER=ollama ise) dil modelini Ollama birimine indirir.
+  models:
+    image: ollama/ollama:0.40.3
+    profiles: [jobs]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-instruct-q4_K_M}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        ollama pull "$$EMBEDDING_MODEL" &&
+        if [ "$$LLM_PROVIDER" = ollama ]; then ollama pull "$$LLM_MODEL"; fi
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  # mevzuat.firat.edu.tr'deki belgeleri indirir, metne çevirir ve sürüm kararlarını uygular.
+  # Taranmış PDF'ler için tessdata/tur.traineddata gerekir (README'ye bakın).
+  ingest:
+    <<: *backend
+    profiles: [jobs]
+    command: ["python", "-m", "ingestion"]
+    volumes:
+      - mevzuat-data:/app/data
+      - ./tessdata:/app/tessdata:ro
+    restart: "no"
+
+  # Aramaya açık belgeleri parçalar ve Qdrant'ta yeni bir koleksiyona yazar.
+  # Takma ad yeni koleksiyona tek adımda geçer; API kesintisiz çalışmaya devam eder.
+  index:
+    <<: *backend
+    profiles: [jobs]
+    command: ["python", "-m", "indexing"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    restart: "no"
+
 volumes:
   # Ham PDF'ler, kayıt veritabanı, gömme önbelleği, yanıt önbelleği ve raporlar.
   mevzuat-data:
