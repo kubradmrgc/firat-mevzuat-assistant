@@ -64,6 +64,12 @@ export function AnswerView({ answer, messageId }: { answer: Answer; messageId: s
       {answer.citations.length > 0 && (
         <section className="sources" aria-label="Kaynaklar">
           <h3>Kaynaklar</h3>
+          {answer.citations.some((c) => c.unconfirmed) && (
+            <p className="unconfirmed-note" role="note">
+              Bu yanıtın dayandığı belgelerden bazılarının yürürlük durumu yetkili birimce teyit edilmedi. Resmî
+              işlem öncesinde ilgili birime danışın.
+            </p>
+          )}
           <ol>
             {answer.citations.map((citation) => (
               <SourceCard key={citation.number} citation={citation} id={sourceId(citation.number)} />

@@ -17,7 +17,13 @@ export function SourceCard({ citation, id }: { citation: Citation; id: string })
         </span>
         <div>
           <p className="source-title">{citation.title}</p>
+          {citation.unconfirmed && (
+            <p className="unconfirmed-badge">
+              <WarningIcon size={13} /> Yürürlüğü teyit edilmedi
+            </p>
+          )}
           <p className="source-place">
+            {citation.document_type && <span>{citation.document_type}</span>}
             {place && <span>{place}</span>}
             <span>Sayfa {citation.page}</span>
             {citation.publication_date && <span>Yayın: {turkishDate(citation.publication_date)}</span>}
@@ -35,6 +41,12 @@ export function SourceCard({ citation, id }: { citation: Citation; id: string })
           <PdfIcon size={16} /> PDF'te aç (s. {citation.page})
         </a>
       </div>
+      {citation.unconfirmed && (
+        <p className="ocr-note">
+          <WarningIcon size={14} /> Bu belgenin hâlâ yürürlükte olup olmadığı yetkili birimce teyit edilmedi;
+          aynı konuda daha yeni bir düzenleme bulunabilir.
+        </p>
+      )}
       {citation.ocr && (
         <p className="ocr-note">
           <WarningIcon size={14} /> Bu metin taranmış sayfadan okundu; lütfen PDF'ten doğrulayın.

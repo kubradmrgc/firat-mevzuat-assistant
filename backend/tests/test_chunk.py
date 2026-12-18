@@ -112,3 +112,23 @@ def test_ids_are_stable_and_unique():
     first, again = chunks(page(1, BASIC)), chunks(page(1, BASIC))
     assert [c.id for c in first] == [c.id for c in again]
     assert len({c.id for c in first}) == 3
+
+
+def test_paragraph_starting_mid_line_is_split():
+    text = """MADDE 1- (1) Öğretime ara verilmesi, (2) Kayıt dondurmak için geçerli mazeretler;
+a) Doğal afetler,
+MADDE 2- (1) Kanunun 7. maddesinin d (2) fıkrası ile bir (1) şube müdürü saklıdır.
+MADDE 3- (1) Yürürlük.
+"""
+    by_label = {c.label: c for c in chunks(page(1, text))}
+    assert by_label["Madde 1"].text.startswith("(1) Öğretime ara verilmesi,\n(2) Kayıt dondurmak")
+    assert by_label["Madde 1"].paragraphs == "1-2"
+    assert "\n" not in by_label["Madde 2"].text  # atıflar bölünmez
+
+
+def test_table_of_contents_before_the_first_article_is_dropped():
+    contents = "İÇİNDEKİLER\nBirinci Bölüm.......... 1\nAmaç......... 1\nTanımlar ...... 2\nYürürlük ...... 3"
+    form = "Adı Soyadı: ..........\nNumarası: .........\nİmza: ........\nTarih: ......."
+    result = chunks(page(1, contents), page(2, BASIC), page(3, form))
+    assert not any("İÇİNDEKİLER" in c.text for c in result)
+    assert result[0].page_start == 2

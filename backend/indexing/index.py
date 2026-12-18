@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass
 
 from qdrant_client import QdrantClient, models
 
+from ingestion.report import read_unconfirmed
 from ingestion.store import Registry
 
 from . import sparse
@@ -44,8 +45,11 @@ def open_client(settings: IndexSettings) -> QdrantClient:
     return QdrantClient(path=str(settings.qdrant_path))
 
 
-def load_chunks(registry: Registry) -> list[tuple[Chunk, dict]]:
-    """Aramaya açık belgelerin parçalarını, gösterimde kullanılacak belge bilgileriyle verir."""
+def load_chunks(registry: Registry, unconfirmed: set[int] = frozenset()) -> list[tuple[Chunk, dict]]:
+    """Aramaya açık belgelerin parçalarını, gösterimde kullanılacak belge bilgileriyle verir.
+
+    `unconfirmed`: yürürlüğü teyit edilmemiş belgeler; aranmaya devam eder ama kaynak kartında uyarı çıkar.
+    """
     result = []
     for row in registry.searchable():
         parsed = registry.get_parsed(row["sha256"], row["parser_version"])
@@ -54,7 +58,8 @@ def load_chunks(registry: Registry) -> list[tuple[Chunk, dict]]:
             raise IndexingError(f"{row['id']} numaralı belgeden hiç parça çıkmadı")
         ocr_pages = {page.number for page in parsed.pages if page.method == "ocr"}
         for chunk in chunks:
-            result.append((chunk, _payload(chunk, row, ocr_pages)))
+            payload = _payload(chunk, row, ocr_pages) | {"unconfirmed": row["id"] in unconfirmed}
+            result.append((chunk, payload))
     return result
 
 
@@ -75,7 +80,7 @@ def _payload(chunk: Chunk, row, ocr_pages: set[int]) -> dict:
 def build_index(
     settings: IndexSettings, registry: Registry, embedder: Embedder, client: QdrantClient
 ) -> IndexSummary:
-    items = load_chunks(registry)
+    items = load_chunks(registry, read_unconfirmed(settings.reports_path))
     if not items:
         raise IndexingError("Aramaya açık belge yok. Önce çalıştırın: python -m ingestion")
     alias = settings.qdrant_alias

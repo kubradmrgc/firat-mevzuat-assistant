@@ -5,7 +5,9 @@ Yanıttaki bir sayı seçilen hükümlerde geçmiyorsa yanıt verilmez. Bağlant
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from datetime import date, datetime, timedelta, timezone
 
 from retrieval.search import Hit, Retriever
 
@@ -16,10 +18,22 @@ from .pages import PageFinder
 from .prompt import ANSWER_SCHEMA, ANSWER_SYSTEM, SELECT_SCHEMA, SELECT_SYSTEM, answer_message, select_message
 from .provisions import Provision, split_into_provisions
 
+# Yalnızca ilgili hüküm gerçekten bulunamadığında: arama sonuçları ilgisiz ya da model hiçbir hükmü seçmedi.
 REFUSAL = "Mevcut Fırat Üniversitesi mevzuatında bu konuya ilişkin bir hüküm bulunamadı."
+# İlgili hükümler bulundu ama yanıt denetimden geçmedi; hüküm olmadığını söylemek yanlış bir beyan olurdu.
+UNCERTAIN = (
+    "Bu soruya mevzuata dayanarak güvenilir bir yanıt üretemedim. "
+    "Konuyla ilgili hükümler bulunuyor olabilir; lütfen ilgili birime başvurun."
+)
+NOT_FOUND_REASONS = {"ilgisiz", "hukum_secilmedi"}
 CONFLICT_NOTE = (
     "Yürürlükteki iki belge bu konuda farklı hüküm içeriyor. Hangisinin uygulandığını ilgili birime sorun:"
 )
+HIERARCHY_NOTE = (
+    "Not: Normlar hiyerarşisinde Resmî Gazete'de yayımlanan yönetmelik, yönergeden üst düzeydedir. "
+    "Bu çelişkide hangi hükmün uygulandığını ilgili birime teyit ettirin."
+)
+TURKEY = timezone(timedelta(hours=3))
 MAX_PROVISIONS = 12
 _PARAGRAPH_NUMBER = re.compile(r"^(\(\d+\)|[a-zçğıöşü]\))\s*")
 _MARKER = re.compile(r"\s*\[(\d+(?:\s*,\s*\d+)*)\]")
@@ -37,6 +51,9 @@ class Citation:
     url: str
     publication_date: str
     ocr: bool  # metin taranmış sayfadan okundu; arayüz "PDF'ten doğrulayın" uyarısı gösterir
+    document_type: str = ""
+    # Belge, yürürlüğü yetkili birimce teyit edilmemişler listesinde (onay listesi); arayüz uyarı gösterir.
+    unconfirmed: bool = False
 
 
 @dataclass(frozen=True)
@@ -49,11 +66,19 @@ class Answer:
 
 
 class Assistant:
-    def __init__(self, retriever: Retriever, model: ChatModel, conflicts: list[Conflict], pages: PageFinder):
+    def __init__(
+        self,
+        retriever: Retriever,
+        model: ChatModel,
+        conflicts: list[Conflict],
+        pages: PageFinder,
+        today: Callable[[], date] = lambda: datetime.now(TURKEY).date(),
+    ):
         self._retriever = retriever
         self._pages = pages
         self._model = model
         self._conflicts = conflicts
+        self._today = today
 
     def ask(self, question: str) -> Answer:
         return self.answer_from(question, self._retriever.search(question))
@@ -78,12 +103,18 @@ class Assistant:
             for group in chosen
         ]
         titles = [_title(group[0].hit) for group in chosen]
-        message = answer_message(question, list(zip(titles, texts, strict=True)))
+        today = self._today()
+        dated = _mentions_near_year(texts, today.year)
+        stamp = today.strftime("%d.%m.%Y")
+        message = answer_message(question, list(zip(titles, texts, strict=True)), stamp if dated else None)
         reply = self._model.complete(ANSWER_SYSTEM, message, ANSWER_SCHEMA)
         body = str(reply.get("yanit", "")).strip()
         if reply.get("bilgi_kaynakta_var") is not True or not body:
             return _refuse("bilgi_yok")
-        if unsupported_numbers(_MARKER.sub("", body), question, *titles, *texts):
+        # Sorudaki sayılar kaynak sayılmaz: "6 yarıyıl dondurulabilir mi?" sorusuna "6" yanıtı yakalanmalı.
+        # Modele verilen bugünün tarihi ise yanıtta geçebilir.
+        allowed = [stamp, str(today.year)] if dated else []
+        if unsupported_numbers(_MARKER.sub("", body), *titles, *texts, *allowed):
             return _refuse("dayanaksiz_sayi")
 
         text, order = _renumber(body, allowed=list(range(1, len(chosen) + 1)))
@@ -125,8 +156,13 @@ class Assistant:
         lines, citations = [CONFLICT_NOTE], []
         for number, (side, hit) in enumerate(zip(conflict.sides, passages, strict=True), first_number):
             quote = _sentence_with(side, hit.payload["text"])
-            lines.append(f"- {hit.payload['title']}, {hit.payload['label']}: “{quote}” [{number}]")
+            kind = hit.payload.get("document_type") or ""
+            name = f"{hit.payload['title']} ({kind})" if kind else hit.payload["title"]
+            lines.append(f"- {name}, {hit.payload['label']}: “{quote}” [{number}]")
             citations.append(self._cite(number, hit, quote))
+        kinds = {_norm_level(hit.payload.get("document_type") or "") for hit in passages}
+        if kinds == {"yönetmelik", "yönerge"}:
+            lines.append(HIERARCHY_NOTE)
         return "\n".join(lines), citations
 
     def _cite(self, number: int, hit: Hit, quote: str) -> Citation:
@@ -145,11 +181,31 @@ class Assistant:
             url=f"{payload['pdf_url']}#page={page}",
             publication_date=payload["publication_date"],
             ocr=payload["ocr"],
+            document_type=payload.get("document_type") or "",
+            unconfirmed=bool(payload.get("unconfirmed")),
         )
 
 
 def _refuse(reason: str) -> Answer:
-    return Answer(REFUSAL, refused=True, reason=reason)
+    return Answer(REFUSAL if reason in NOT_FOUND_REASONS else UNCERTAIN, refused=True, reason=reason)
+
+
+_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+
+
+def _mentions_near_year(texts: list[str], year: int) -> bool:
+    """Kaynakta bu yıla yakın (geçen yıldan beş yıl sonrasına) bir yıl geçiyor mu? Geçiş hükmü işareti."""
+    return any(year - 1 <= int(found) <= year + 5 for text in texts for found in _YEAR.findall(text))
+
+
+def _norm_level(document_type: str) -> str:
+    """Değişiklik yönetmeliği de yönetmeliktir; yönerge, usul ve esaslar yönerge düzeyindedir."""
+    kind = document_type.replace("İ", "i").lower()
+    if "yönetmeli" in kind:
+        return "yönetmelik"
+    if "yönerge" in kind or "esaslar" in kind:
+        return "yönerge"
+    return kind
 
 
 def _group(hits: list[Hit]) -> list[list[Hit]]:
@@ -191,7 +247,22 @@ def _renumber(text: str, allowed: list[int]) -> tuple[str, list[int]]:
 
 
 def _sentence_with(side, text: str) -> str:
-    paragraph = next(line for line in text.split("\n") if side.stated_in(line))
+    """Değeri içeren cümle.
+
+    Değer PDF'te iki satıra bölünmüşse satırlar fıkra/bent sınırına göre birleştirilir.
+    """
+    paragraph = next((line for line in _paragraphs(text) if side.stated_in(line)), " ".join(text.split()))
     sentences = re.split(r"(?<=[a-zçğıöşü]\.)\s+(?=[A-ZÇĞİÖŞÜ])", paragraph)
     sentence = next((s for s in sentences if side.stated_in(s)), paragraph)
     return _PARAGRAPH_NUMBER.sub("", sentence)
+
+
+def _paragraphs(text: str) -> list[str]:
+    """Satırları fıkra veya bent numarasıyla başlayanlardan böler; aradaki satırlar öncekine eklenir."""
+    paragraphs: list[str] = []
+    for line in text.split("\n"):
+        if paragraphs and not _PARAGRAPH_NUMBER.match(line.strip()):
+            paragraphs[-1] += " " + line.strip()
+        else:
+            paragraphs.append(line.strip())
+    return paragraphs

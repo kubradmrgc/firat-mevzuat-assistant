@@ -79,7 +79,8 @@ export function Chat({ compact = false }: { compact?: boolean }) {
         <Composer busy={busy} onSubmit={submit} autoFocus={!compact} />
         <div className="dock-footer">
           <p className="disclaimer">
-            Bilgilendirme amaçlıdır. Resmî işlemler için ilgili birime başvurun ve kaynağı PDF'ten doğrulayın.
+            Yanıtlar yapay zekâ ile üretilir, hatalı olabilir ve resmî görüş değildir. Kişisel bilgilerinizi
+            (kimlik no, sağlık bilgisi vb.) yazmayın. Resmî işlemler için ilgili birime başvurun.
           </p>
           {turns.length > 0 && !busy && (
             <button type="button" className="link-button clear" onClick={clear}>

@@ -12,7 +12,8 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from typing import Annotated, Protocol
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel
@@ -25,6 +26,33 @@ from .config import ApiSettings
 
 log = logging.getLogger("api")
 UNAVAILABLE = "Asistan şu anda yanıt veremiyor. Lütfen biraz sonra yeniden deneyin."
+BUSY = "Asistan şu anda çok yoğun. Lütfen birkaç dakika sonra yeniden deneyin."
+# Öğrenciler soruya kimlik numarası, telefon veya e-posta yazabilir; bunlar modele ve önbelleğe gitmez.
+PERSONAL_DATA = [
+    (re.compile(r"\b[1-9]\d{10}\b"), "[kimlik no]"),
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[e-posta]"),
+    (re.compile(r"(?<!\d)(?:\+?90[\s-]?)?0?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)"), "[telefon]"),
+]
+
+
+def mask_personal_data(text: str) -> str:
+    for pattern, placeholder in PERSONAL_DATA:
+        text = pattern.sub(placeholder, text)
+    return text
+
+
+def probe_dependencies(settings: ApiSettings) -> dict[str, bool]:
+    """Gömme modeli (Ollama) ve Qdrant sunucusu yanıt veriyor mu? Yerel klasör modunda Qdrant hep hazırdır."""
+    checks = {"ollama": f"{settings.ollama_url.rstrip('/')}/api/version"}
+    if settings.qdrant_url:
+        checks["qdrant"] = f"{settings.qdrant_url.rstrip('/')}/readyz"
+    result = {}
+    for name, url in checks.items():
+        try:
+            result[name] = httpx.get(url, timeout=3).is_success
+        except httpx.HTTPError:
+            result[name] = False
+    return result
 
 
 class Engine(Protocol):
@@ -112,7 +140,11 @@ def present(answer: Answer) -> dict:
     }
 
 
-def create_app(settings: ApiSettings, factory: Callable[[], Engine] | None = None) -> FastAPI:
+def create_app(
+    settings: ApiSettings,
+    factory: Callable[[], Engine] | None = None,
+    probe: Callable[[ApiSettings], dict[str, bool]] = probe_dependencies,
+) -> FastAPI:
     if factory is None:
         from answering.runtime import Runtime
 
@@ -138,19 +170,31 @@ def create_app(settings: ApiSettings, factory: Callable[[], Engine] | None = Non
     )
 
     @app.get("/api/health")
-    async def health() -> dict:
+    async def health(response: Response) -> dict:
         engine = worker.engine
-        return {"status": "ok", "documents": engine.documents, "model": engine.model_name}
+        dependencies = await asyncio.to_thread(probe, settings)
+        healthy = all(dependencies.values()) and engine.documents > 0
+        if not healthy:
+            response.status_code = 503
+        return {
+            "status": "ok" if healthy else "unavailable",
+            "documents": engine.documents,
+            "model": engine.model_name,
+            "dependencies": dependencies,
+            "waiting": worker.in_progress,
+        }
 
     async def checked_question(body: AskRequest, request: Request) -> str:
         """Akış başlamadan çalışır; hatalar olay olarak değil HTTP durum koduyla döner."""
-        question = " ".join(body.question.split())
+        question = mask_personal_data(" ".join(body.question.split()))
         if not 3 <= len(question) <= settings.max_question_length:
             raise HTTPException(
                 422, f"Soru 3 ile {settings.max_question_length} karakter arasında olmalıdır."
             )
         if not limiter.allow(request.client.host if request.client else "?"):
             raise HTTPException(429, "Çok sık soru gönderdiniz. Lütfen bir dakika sonra yeniden deneyin.")
+        if worker.in_progress >= settings.max_waiting:
+            raise HTTPException(503, BUSY)
         return question
 
     @app.post("/api/ask", response_class=EventSourceResponse)

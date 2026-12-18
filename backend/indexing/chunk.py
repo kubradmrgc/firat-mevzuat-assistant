@@ -12,7 +12,7 @@ from ingestion.models import ParsedPage
 from ingestion.textnorm import turkish_lower
 
 # Parça içeriğini değiştiren her düzenlemede artırılır; indeks yeniden kurulur.
-CHUNKER_VERSION = 2
+CHUNKER_VERSION = 3
 
 TARGET_CHARS = 1400
 MAX_CHARS = 1800
@@ -45,6 +45,10 @@ HEADING = re.compile(rf"^(?:\d{{1,2}}(?:\.\d{{1,2}})*\s*(?:[.)]|{_DASH})?\s+)?[{
 # Belgeye eklenmiş e-imzalı dağıtım yazısı; mevzuat değildir, personel adı ve telefonu içerir.
 COVER_LETTER = re.compile(r"Belge Doğrulama Kodu.{0,60}Pin Kodu", re.DOTALL)
 DOT_LEADER = re.compile(r"\.{5,}|…{2,}")
+# İçindekiler satırı: "Genel Hükümler....... 3". OCR'la okunmuş içindekiler sayfası anlamsız metin üretir.
+TOC_LINE = re.compile(r"\.{3,}|…")
+TOC_MIN_SHARE = 0.3
+TOC_MIN_LINES = 4
 SENTENCE_END = re.compile(rf"(?<=[.;:!?])\s+(?=[{_UPPER}(“\"a-zçğıöşü\d])")
 
 
@@ -96,7 +100,7 @@ class Unit:
 
 
 def chunk_document(document_id: int, sha256: str, title: str, pages: list[ParsedPage]) -> list[Chunk]:
-    pages = [page for page in pages if not COVER_LETTER.search(page.text)]
+    pages = _drop_contents_pages([page for page in pages if not COVER_LETTER.search(page.text)])
     lines = _lines(pages)
     if sum(bool(ARTICLE.match(line.text)) for line in lines) >= MIN_ARTICLES:
         sections = _split_articles(lines)
@@ -132,12 +136,63 @@ def chunk_document(document_id: int, sha256: str, title: str, pages: list[Parsed
     return chunks
 
 
+def _drop_contents_pages(pages: list[ParsedPage]) -> list[ParsedPage]:
+    """İçindekiler yalnızca belgenin başında, ilk maddeden önce aranır.
+
+    Eklerdeki noktalı form alanları ("Adı Soyadı: ......") korunur.
+    """
+    first_article = next(
+        (
+            i
+            for i, page in enumerate(pages)
+            if any(ARTICLE.match(line.strip()) for line in page.text.split("\n"))
+        ),
+        0,
+    )
+    return [page for i, page in enumerate(pages) if i >= first_article or not _is_contents_page(page)]
+
+
+def _is_contents_page(page: ParsedPage) -> bool:
+    """İçindekiler sayfası: satırların önemli kısmı noktalı dolgu taşır ve sayfada hiç madde başlamaz."""
+    lines = [line.strip() for line in page.text.split("\n") if line.strip()]
+    if len(lines) < TOC_MIN_LINES or any(ARTICLE.match(line) for line in lines):
+        return False
+    return sum(bool(TOC_LINE.search(line)) for line in lines) >= len(lines) * TOC_MIN_SHARE
+
+
 def _lines(pages: list[ParsedPage]) -> list[Line]:
     lines = []
     for page in pages:
         text = SPLIT_ARTICLE.sub("\nMADDE ", page.text)
         lines += [Line(page.number, line.strip()) for line in text.split("\n") if line.strip()]
-    return [line for line in lines if not DOT_LEADER.search(line.text)]
+    return _split_inline_paragraphs([line for line in lines if not DOT_LEADER.search(line.text)])
+
+
+def _split_inline_paragraphs(lines: list[Line]) -> list[Line]:
+    """Satır ortasında başlayan fıkrayı ayırır: "… ara verilmesi, (2) Kayıt dondurmak için …".
+
+    Yalnızca beklenen sıradaki numara (bir önceki fıkra + 1), noktalama ve büyük harfle çevrili olduğunda
+    bölünür; "Kanunun 7. maddesinin (2) fıkrası" ya da "bir (1) şube müdürü" gibi atıflar bölünmez.
+    """
+    result: list[Line] = []
+    current = 0
+    for line in lines:
+        text = line.text
+        if ARTICLE.match(text):
+            current = 0
+            if first := re.search(r"\((\d{1,2}|l)\)", text[:40]):
+                current = 1 if first[1] in ("1", "l") else 0
+        elif paragraph := PARAGRAPH.match(text):
+            current = int(paragraph[1].replace("l", "1"))
+        while current:
+            inline = re.search(rf"(?<=[.,;:])\s+\({current + 1}\)\s+(?=[{_UPPER}])", text)
+            if not inline:
+                break
+            result.append(Line(line.page, text[: inline.start()].strip()))
+            text = text[inline.start() :].strip()
+            current += 1
+        result.append(Line(line.page, text))
+    return result
 
 
 def _is_heading(text: str) -> bool:

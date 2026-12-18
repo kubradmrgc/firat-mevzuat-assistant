@@ -18,6 +18,9 @@ def main() -> None:
         port=settings.api_port,
         proxy_headers=True,
         forwarded_allow_ips=settings.trusted_proxies,
+        # Erişim günlüğü istemci IP adresini yazar (kişisel veri);
+        # uygulama yalnızca sonuç türünü ve süreyi yazar.
+        access_log=False,
     )
 
 

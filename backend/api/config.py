@@ -12,3 +12,5 @@ class ApiSettings(AnswerSettings):
     rate_limit_per_minute: int = 10
     max_question_length: int = 500
     answer_cache_size: int = 500
+    # Yanıtlanan ve sırada bekleyen soruların üst sınırı; aşılırsa yeni soru 503 ile hemen reddedilir.
+    max_waiting: int = 20

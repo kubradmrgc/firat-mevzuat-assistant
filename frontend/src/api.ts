@@ -11,6 +11,9 @@ export interface Citation {
   url: string;
   publication_date: string;
   ocr: boolean;
+  document_type?: string;
+  /** Belge, yürürlüğü yetkili birimce teyit edilmemişler listesinde. */
+  unconfirmed?: boolean;
 }
 
 export interface Answer {

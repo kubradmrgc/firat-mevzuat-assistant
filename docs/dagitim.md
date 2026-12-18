@@ -111,7 +111,9 @@ Yerel uçtan uca deneme (Windows 11, Docker Desktop 29.1.2, RTX 4050 6 GB) **`co
 | 1 | Bazı belgeler işlenemedi: uyarı yazılır, onların önceki sürümü kullanılır, indeks yine güncellenir |
 | 2 | Belge listesi doğrulanamadı ya da belge sayısı sert düştü (`MAX_DOCUMENT_DROP_RATIO`): betik durur, indeks eski haliyle kalır |
 
-Yeni belgelerde çıkan sürüm belirsizlikleri `reports/onay-listesi.csv` dosyasına yazılır; okumak için:
+`.env` içinde `UPDATE_ALERT_URL` doluysa 1 ve 2 durumları, ayrıca indeksleme ya da yeniden başlatma hataları bu adrese `{"text": "..."}` biçiminde bildirilir (ör. kurum içi sohbet uygulamasının gelen webhook adresi). Boşsa yalnızca günlüğe yazılır; o durumda eski indeksin sessizce hizmet vermeye devam ettiği ancak günlük okunarak fark edilir.
+
+Yeni belgelerde çıkan sürüm belirsizlikleri `reports/onay-listesi.csv` dosyasına yazılır. Bu listedeki belgeler aranmaya devam eder, ama kaynak kartlarında "Yürürlüğü teyit edilmedi" uyarısıyla gösterilir (`reports/teyit-bekleyen.json`). Listeyi okumak için:
 
 ```sh
 docker compose run --rm --no-deps --entrypoint cat api /app/data/reports/onay-listesi.csv
@@ -176,17 +178,31 @@ real_ip_recursive on;
 - Tam sayfa asistan hiçbir siteye gömülemez (`frame-ancestors 'none'`).
 - Logo varsayılan olarak mevzuat.firat.edu.tr'den yüklenir. Asistanın kendi alan adından sunmak için logoyu `frontend/public/` altına koyup `VITE_LOGO_URL=./logo.png` yapın ve `web` imajını yeniden derleyin. CSP `img-src` kendi adresine zaten izin verir.
 
+## Kişisel veriler
+
+Asistan kullanıcı hesabı tutmaz; konuşma yalnızca kullanıcının tarayıcı sekmesinde saklanır. Sunucu tarafında:
+
+- **Soru metni:** Günlüğe yazılmaz. Soruda T.C. kimlik numarası, telefon veya e-posta varsa modele, önbelleğe ve aramaya gitmeden `[kimlik no]`, `[telefon]`, `[e-posta]` ile değiştirilir. Sağlık bilgisi gibi serbest metinler otomatik ayıklanamaz; arayüz kullanıcıyı bunları yazmaması konusunda uyarır.
+- **IP adresi:** API erişim günlüğü kapalıdır; Nginx erişim günlüğü IP adresi olmadan yazılır (zaman, istek, durum, süre). Hız sınırı için IP adresleri yalnızca bellekte ve bir dakika tutulur. Üniversitenin ön sunucusu kendi günlüğünde IP tutuyorsa o günlüğün saklama süresi bu projenin dışındadır.
+- **Günlük boyutu:** Bütün container'ların günlükleri en çok 3 × 10 MB tutulur (`compose.yaml`, `x-logging`), eskileri silinir.
+- **Harici dil modeli:** `LLM_PROVIDER` olarak `anthropic`, `groq` veya `gemini` seçilirse soru metni ve ilgili hükümler yurt dışındaki bir sağlayıcıya gönderilir. Bu, KVKK m.9 ve 2019/12 sayılı Cumhurbaşkanlığı Genelgesi açısından kurumca değerlendirilmeden açılmamalıdır. Varsayılan yerel Ollama'dır; soru kurum sunucusundan çıkmaz.
+
+Yayından önce kurumun karar vermesi gerekenler: günlük saklama süresi (KVKK ölçülülük ilkesi ile 5651 sayılı Kanun kapsamındaki trafik kaydı yükümlülükleri birlikte), hizmetin kişisel veri envanterine işlenmesi ve aydınlatma metni (KVK Komisyonu). Ayrıntılı liste README'de, "Yayın öncesi açık konular" bölümündedir.
+
 ## Günlükler ve sorun giderme
 
 ```sh
-docker compose logs -f api web     # soru metni günlüğe yazılmaz, yalnızca sonuç türü ve süre
+docker compose logs -f api web     # soru metni ve IP adresi günlüğe yazılmaz
 docker compose restart api         # yanıt önbelleğini temizler
+curl -s http://127.0.0.1:8080/api/health   # Ollama veya Qdrant yanıt vermiyorsa 503
 ```
 
 | Belirti | Olası neden |
 |---|---|
 | `api` sağlıklı olmuyor | Ollama veya Qdrant ayakta değil; `docker compose logs ollama qdrant` |
 | `/api/health` `documents: 0` | `index` işi çalıştırılmamış |
+| `/api/health` 503, `dependencies` içinde `false` | O servis (Ollama/Qdrant) kapalı ya da erişilemiyor |
+| Kullanıcılar "Asistan şu anda çok yoğun" görüyor | Sıradaki soru sayısı `MAX_WAITING` sınırında (varsayılan 20); ekran kartı yetişmiyor |
 | Yanıtlar tamamı bir anda geliyor, aşama bilgisi yok | Ön sunucuda `/api/ask` için tamponlama açık |
 | Herkes hemen "Çok sık soru gönderdiniz" görüyor | Ön sunucu var ama `set_real_ip_from` ayarlanmamış |
 | Widget sitede açılmıyor, konsolda `frame-ancestors` hatası | `FRAME_ANCESTORS` sitenin tam adresini (https dahil) içermiyor |

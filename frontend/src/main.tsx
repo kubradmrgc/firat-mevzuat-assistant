@@ -14,9 +14,9 @@ function Page() {
         <div className="container header-row">
           <a className="brand" href={SITE_URL}>
             <img src={LOGO_URL} alt="Fırat Üniversitesi Logo" height={40} />
-            <span>
+            <div className="brand-title">
               <h1>Fırat Üniversitesi Mevzuat Asistanı</h1>
-            </span>
+            </div>
           </a>
           <a className="header-button" href={SITE_URL}>
             Mevzuat Sistemi

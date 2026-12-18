@@ -8,6 +8,11 @@
 # (RATE_LIMIT_PER_MINUTE, varsayılan 10) ve önce o devreye girer; kullanıcı Türkçe açıklamasını görür.
 limit_req_zone $binary_remote_addr zone=soru:10m rate=30r/m;
 limit_req_status 429;
+# Sınıra takılan istekler hata günlüğüne istemci IP'siyle yazılmasın (aşağıdaki error_log düzeyi warn).
+limit_req_log_level info;
+
+# Erişim günlüğünde istemci IP adresi tutulmaz (KVKK: ölçülülük). Hata ayıklama için zaman, istek ve süre yeter.
+log_format kisisel_veri_yok '[$time_local] "$request_method $uri" $status $body_bytes_sent $request_time';
 
 upstream api {
     server ${API_UPSTREAM};
@@ -16,6 +21,8 @@ upstream api {
 
 server {
     listen 80;
+    access_log /var/log/nginx/access.log kisisel_veri_yok;
+    error_log /var/log/nginx/error.log warn;
     server_name _;
     server_tokens off;
     root /usr/share/nginx/html;

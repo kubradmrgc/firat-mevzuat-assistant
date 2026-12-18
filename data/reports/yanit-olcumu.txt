@@ -1,16 +1,16 @@
 
-== ollama/qwen2.5:7b-instruct-q4_K_M (2.7 sn/soru, önbellek dâhil)
+== ollama/qwen2.5:7b-instruct-q4_K_M (0.6 sn/soru, önbellek dâhil)
 dev
   kapsam dışı soruda doğru ret               16/17  %94
-  yanıtlı soruda yanlış ret                  4/56  %7
-    bunlardan maddesi aramada bulunanlar     2/53  %4
-  verilen yanıtta beklenen madde kaynak      48/52  %92
+  yanıtlı soruda yanlış ret                  5/56  %9
+    bunlardan maddesi aramada bulunanlar     3/53  %6
+  verilen yanıtta beklenen madde kaynak      47/51  %92
 test
   kapsam dışı soruda doğru ret               17/18  %94
   yanıtlı soruda yanlış ret                  2/55  %4
     bunlardan maddesi aramada bulunanlar     2/54  %4
   verilen yanıtta beklenen madde kaynak      46/53  %87
-ret nedenleri: {'bilgi_yok': 15, 'hukum_secilmedi': 10, 'ilgisiz': 14}
+ret nedenleri: {'bilgi_yok': 16, 'hukum_secilmedi': 10, 'ilgisiz': 14}
 
 ✗ [dev] Danışman hocam haftada kaç saat bana vakit ayırmak zorunda? (bilgi_yok)
 
@@ -19,6 +19,8 @@ ret nedenleri: {'bilgi_yok': 15, 'hukum_secilmedi': 10, 'ilgisiz': 14}
 ✗ [dev] Kampüste sigara içmenin cezası var mı? (bilgi_yok)
 
 ✗ [dev] Birinci sınıftayım, Orhun programına başvurabilir miyim? (bilgi_yok)
+
+✗ [dev] Türkçe yeterlik alamazsam okuldan atılır mıyım? (bilgi_yok)
 
 ✗ [test] Uzmanlık eğitiminde kullanılan izinler eğitim süresinden sayılır mı? (bilgi_yok)
 
@@ -39,4 +41,3 @@ Mezuniyet/tek ders sınavları, Akademik Takvimde belirtilen tarihlerde yapılı
       Madde 20, s. 6
       “Ön Lisans ve Lisans programlarından mezuniyet sonrası almış oldukları Diploma, Diploma Eki, Geçici Mezuniyet Belgesi veya Sertifikasını kaybeden kişiler, gerekçeli başvuru dilekçesi, ikinci nüsha diploma ücreti dekontu, T.C. Kimlik Kartı/Pasaport onaylı sureti ile Öğrenci İşleri Daire Başkanlığına başvurur.”
       https://mevzuat.firat.edu.tr/uploadedfiles/1775217986.pdf#page=6
-

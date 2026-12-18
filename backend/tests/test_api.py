@@ -4,7 +4,7 @@ import threading
 from fastapi.testclient import TestClient
 
 from answering.answer import Answer, Citation
-from api.app import AnswerCache, RateLimiter, create_app
+from api.app import AnswerCache, RateLimiter, create_app, mask_personal_data
 from api.config import ApiSettings
 
 CITATION = Citation(
@@ -45,9 +45,10 @@ class FakeEngine:
         pass
 
 
-def client(engine, **values):
+def client(engine, dependencies=None, **values):
     settings = ApiSettings(_env_file=None, **values)
-    return TestClient(create_app(settings, lambda: engine))
+    status = dependencies or {"ollama": True, "qdrant": True}
+    return TestClient(create_app(settings, lambda: engine, probe=lambda _: status))
 
 
 def events(response):
@@ -102,7 +103,9 @@ def test_invalid_and_too_frequent_questions_are_rejected_before_streaming():
 
 def test_health_and_cors():
     with client(FakeEngine(), allowed_origins=["https://mevzuat.firat.edu.tr"]) as api:
-        assert api.get("/api/health").json() == {"status": "ok", "documents": 137, "model": "sahte/model"}
+        health = api.get("/api/health")
+        assert health.status_code == 200 and health.json()["status"] == "ok"
+        assert health.json()["documents"] == 137 and health.json()["model"] == "sahte/model"
         allowed = api.options(
             "/api/ask",
             headers={"Origin": "https://mevzuat.firat.edu.tr", "Access-Control-Request-Method": "POST"},
@@ -129,3 +132,28 @@ def test_cache_ignores_spelling_differences_and_evicts_oldest():
     for question in ("bir soru", "iki soru", "üç soru"):
         cache.put(question, Answer(question))
     assert cache.get("bir soru") is None and cache.get("üç soru").text == "üç soru"
+
+
+def test_health_fails_when_a_dependency_is_down():
+    with client(FakeEngine(), dependencies={"ollama": False, "qdrant": True}) as api:
+        response = api.get("/api/health")
+    assert response.status_code == 503 and response.json()["dependencies"]["ollama"] is False
+
+
+def test_full_queue_rejects_new_questions_before_streaming():
+    with client(FakeEngine(), max_waiting=0) as api:
+        response = api.post("/api/ask", json={"question": "Devam zorunluluğu nedir?"})
+    assert response.status_code == 503 and "yoğun" in response.json()["detail"]
+
+
+def test_personal_data_never_reaches_the_engine():
+    assert mask_personal_data("TC 12345678901, tel 0532 123 45 67, a.b@ornek.edu.tr") == (
+        "TC [kimlik no], tel [telefon], [e-posta]"
+    )
+    assert (
+        mask_personal_data("2547 sayılı Kanun, 15 gün, 2025-2026") == "2547 sayılı Kanun, 15 gün, 2025-2026"
+    )
+    engine = FakeEngine()
+    with client(engine) as api:
+        api.post("/api/ask", json={"question": "12345678901 numaralı öğrenci kaydı nasıl dondurur?"})
+    assert engine.questions == ["[kimlik no] numaralı öğrenci kaydı nasıl dondurur?"]

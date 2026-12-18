@@ -1,4 +1,5 @@
 import csv
+import json
 from pathlib import Path
 
 from .versioning import ReviewItem, VersionCandidate, VersionResult
@@ -43,3 +44,25 @@ def write_superseded_list(
         for old, new in sorted(result.superseded_by.items()):
             writer.writerow([_describe(documents[old]), _describe(documents[new]), result.reasons[old]])
     return path
+
+
+UNCONFIRMED_FILE = "teyit-bekleyen.json"
+
+
+def write_unconfirmed(directory: Path, review: list[ReviewItem]) -> Path:
+    """Onay listesindeki belgeler.
+
+    Yürürlükleri yetkili birimce teyit edilene kadar arayüzde uyarıyla gösterilir.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / UNCONFIRMED_FILE
+    ids = sorted({doc_id for item in review for doc_id in item.document_ids})
+    path.write_text(json.dumps({"document_ids": ids}, indent=2), encoding="utf-8")
+    return path
+
+
+def read_unconfirmed(directory: Path) -> set[int]:
+    path = directory / UNCONFIRMED_FILE
+    if not path.exists():
+        return set()
+    return set(json.loads(path.read_text(encoding="utf-8"))["document_ids"])

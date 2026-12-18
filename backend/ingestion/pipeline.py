@@ -10,7 +10,7 @@ from .download import download_pdf
 from .http import PoliteClient
 from .models import ParsedDocument, SourceDocument
 from .parse import PARSER_VERSION, PdfParser
-from .report import write_review_list, write_superseded_list
+from .report import write_review_list, write_superseded_list, write_unconfirmed
 from .store import Registry
 from .versioning import VersionCandidate, VersionResult, document_type, load_decisions, resolve_versions
 
@@ -105,6 +105,7 @@ def _run(settings: Settings, client: PoliteClient, registry: Registry, summary: 
         )
     registry.publish(rows, {source.id for source in sources})
     write_review_list(settings.reports_path, candidates, versions.review)
+    write_unconfirmed(settings.reports_path, versions.review)
     write_superseded_list(settings.reports_path, candidates, versions)
     summary.superseded = len(versions.superseded_by)
     summary.searchable = sum(row["listed"] and row["superseded_by"] is None for row in rows)
@@ -128,6 +129,7 @@ def refresh_versions(settings: Settings, registry: Registry) -> VersionResult:
     versions = resolve_versions(list(candidates.values()), load_decisions(settings.decisions_path))
     registry.update_versions(versions.superseded_by, versions.reasons)
     write_review_list(settings.reports_path, candidates, versions.review)
+    write_unconfirmed(settings.reports_path, versions.review)
     write_superseded_list(settings.reports_path, candidates, versions)
     return versions
 

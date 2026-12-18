@@ -65,6 +65,21 @@ def select_message(question: str, sources: list[tuple[str, list[tuple[int, str]]
     return f"SORU: {question}\n\nHÜKÜMLER\n\n" + "\n\n".join(blocks) + f"\n\nSORU: {question}"
 
 
-def answer_message(question: str, sources: list[tuple[str, str]]) -> str:
+DATE_NOTE = (
+    "BUGÜNÜN TARİHİ: {today}\n"
+    "Kaynaklardaki bir hüküm yıllara veya tarihlere göre değişiyorsa "
+    "(geçiş dönemi, yıllara göre oran ya da süre) "
+    "bugün geçerli olanı söyle ve hangi tarih aralığı için geçerli olduğunu belirt. "
+    "Bugünün tarihini yanıta yazma.\n\n"
+)
+
+
+def answer_message(question: str, sources: list[tuple[str, str]], today: str | None = None) -> str:
+    """`today` (GG.AA.YYYY) yalnızca kaynaklarda tarihe bağlı hüküm olduğunda verilir.
+
+    Her soruya eklenirse küçük model yanıtlara gereksiz tarih cümlesi ekliyor ve sınırdaki
+    sorularda kararı değişiyor; bu yüzden geçiş hükmü gibi durumlarla sınırlıdır.
+    """
     blocks = [f"[{number}] {title}\n{text}" for number, (title, text) in enumerate(sources, 1)]
-    return "KAYNAKLAR\n\n" + "\n\n".join(blocks) + f"\n\nSORU: {question}"
+    head = DATE_NOTE.format(today=today) if today else ""
+    return f"{head}KAYNAKLAR\n\n" + "\n\n".join(blocks) + f"\n\nSORU: {question}"

@@ -13,6 +13,9 @@ BASE_URLS = {
 }
 
 
+CLAUDE_MIN_TOKENS = 8000
+
+
 class ModelError(RuntimeError):
     pass
 
@@ -105,7 +108,9 @@ class AnthropicModel:
         self._errors = anthropic.AnthropicError
         self.name = f"anthropic/{settings.llm_model}"
         self._model = settings.llm_model
-        self._max_tokens = settings.llm_max_tokens
+        # Claude'un düşünme belirteçleri de bu sınıra sayılır;
+        # yerel model için yeten 1024 burada yanıtı keser.
+        self._max_tokens = max(settings.llm_max_tokens, CLAUDE_MIN_TOKENS)
         # Anahtar boşsa SDK, ortam değişkenini veya `ant auth login` oturumunu kullanır.
         self._client = anthropic.Anthropic(
             api_key=settings.llm_api_key.get_secret_value() or None,
@@ -127,6 +132,10 @@ class AnthropicModel:
             )
         except self._errors as error:
             raise ModelError(f"Claude hatası: {error}") from error
+        if reply.stop_reason == "max_tokens":
+            raise IncompleteReply(f"Claude yanıtı {self._max_tokens} belirteçte kesildi (LLM_MAX_TOKENS)")
+        if reply.stop_reason == "refusal":
+            raise ModelError("Claude isteği güvenlik süzgecine takıldı ve yanıt vermedi")
         if reply.stop_reason != "end_turn":
             raise ModelError(f"Claude yanıtı tamamlanmadı: {reply.stop_reason}")
         return _parse("".join(block.text for block in reply.content if block.type == "text"))
