@@ -1,0 +1,1 @@
+"""Mevzuat veri toplama hattı."""

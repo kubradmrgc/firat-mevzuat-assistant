@@ -1,0 +1,9 @@
+{
+  "decisions": [
+    { "document_ids": [205, 276], "keep": [276], "note": "276 bu yönergeyi adıyla kaldırıyor. Proje sahibi onayı, 17.12.2026" },
+    { "document_ids": [159, 259], "keep": [259], "note": "259 bu yönergeyi adı ve tarihiyle kaldırıyor. Proje sahibi onayı, 17.12.2026" },
+    { "document_ids": [175, 143], "keep": [143], "note": "143 bu yönergeyi adıyla kaldırıyor. Proje sahibi onayı, 17.12.2026" },
+    { "document_ids": [160, 236], "keep": [236], "note": "236, Senato Esaslarını kaldırıyor (2021 metni anılıyor). Proje sahibi onayı, 17.12.2026" },
+    { "document_ids": [231, 139], "keep": [139], "note": "139, Sosyal Tesisler Yönergesini kaldırıyor (2024 metni anılıyor). Proje sahibi onayı, 17.12.2026" }
+  ]
+}
