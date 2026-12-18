@@ -39,23 +39,19 @@ Görüntüler Docker ile çalışan asistandan, yerel `qwen2.5:7b` modeliyle al�
 
 ## Nasıl çalışır
 
+**Veri hazırlığı** (ilk kurulumda ve her gece):
+
 ```mermaid
 flowchart LR
-    subgraph Veri["Veri hazırlığı (gecelik)"]
-        S[mevzuat.firat.edu.tr] --> I[Toplama<br/>PDF, OCR, sürüm kararları]
-        I --> R[(SQLite<br/>belge ve sayfa metni)]
-        R --> X[İndeksleme<br/>madde bazlı parçalar]
-        X --> Q[(Qdrant<br/>BGE-M3 + BM25)]
-    end
-    subgraph Soru["Soru-yanıt"]
-        U[Kullanıcı] --> N[Nginx] --> A[FastAPI]
-        A --> H[Hibrit arama<br/>RRF]
-        H --> Q
-        H --> M1[Model: ilgili<br/>hükümleri seçer]
-        M1 --> M2[Model: yalnızca seçilen<br/>hükümlerle yanıt yazar]
-        M2 --> D[Kod denetimi<br/>sayılar, kaynaklar, çelişkiler]
-        D -->|SSE| U
-    end
+    S[mevzuat.firat.edu.tr] --> I[Toplama<br/>PDF, OCR,<br/>sürüm kararları] --> R[(SQLite)] --> X[İndeksleme<br/>madde bazlı<br/>parçalar] --> Q[(Qdrant<br/>BGE-M3 + BM25)]
+```
+
+**Soru-yanıt:**
+
+```mermaid
+flowchart LR
+    U[Kullanıcı] --> A[Nginx<br/>FastAPI] --> H[Hibrit arama<br/>Qdrant + RRF] --> M[Model<br/>hükümleri seçer,<br/>yanıtı yazar] --> D[Kod denetimi<br/>sayılar, kaynaklar,<br/>çelişkiler]
+    D -->|SSE| U
 ```
 
 1. Belgeler siteden toplanır; taranmış sayfalar Türkçe OCR ile okunur, eski sürümler ayıklanır.
