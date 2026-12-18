@@ -1,0 +1,18 @@
+# Derleme bağlamına yalnızca kod ve ayarlar girer; veri, sırlar ve yerel araçlar girmez.
+.git
+.gitignore
+.claude
+.env
+.env.*
+!.env.example
+data
+tessdata
+**/__pycache__
+**/*.pyc
+**/.venv
+**/.ruff_cache
+**/.pytest_cache
+backend/tests
+frontend/node_modules
+frontend/dist
+*.log
