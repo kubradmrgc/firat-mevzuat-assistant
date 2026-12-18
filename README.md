@@ -9,9 +9,59 @@
 | 3. Hibrit arama ve ölçüm | Hazır: test sorularının %96'sında doğru madde ilk 8 sonuçta |
 | 4. Yanıt üretimi ve kaynaklar | Hazır (yerel model): kapsam dışı 35 sorunun 33'ü reddedildi, yanıtlı 111 sorunun 6'sı yanlışlıkla reddedildi |
 | 5. Arayüz ve widget | Hazır: tam sayfa asistan ve siteye tek satırla eklenen pencere |
-| 6. Dağıtım | Başlamadı |
+| 6. Dağıtım | Hazır: Docker Compose, Nginx, güncelleme betiği ([dağıtım rehberi](docs/dagitim.md)). Yerelde bilgisayardaki Ollama ile doğrulandı; Ollama container'ı henüz denenmedi |
 
-## Kurulum
+## Veri analizi bulguları
+
+Sitedeki belgeler indekslenmeden önce incelendi; şu sorunlar bulundu ve kodda ele alındı:
+
+- **API sayfalama hatası:** Sitenin JSON API'si yürürlükteki belgeler için 149 satır döndürüyor, ancak aynı tarihli kayıtları sayfalar arasında tekrarladığı için yalnızca 141'i benzersiz.
+- **8 kayıp belge:** Bu yüzden 8 belge API'den hiç gelmiyor. Yalnızca API'yi gezen bir toplayıcı bunları fark etmeden atlar. Belge listesi bu nedenle ana sayfa HTML'inden alınıyor, eksikler kategori sorgularından tamamlanıyor; sayılar tutmazsa işlem durur. Sonuç: 149/149 belge.
+- **Çift sürüm sorunu:** Aynı yönergenin eski ve yeni sürümü sitede aynı anda "yürürlükte" görünüyor (örneğin Lisansüstü Eğitim-Öğretim Yönergesi 20.02.2025 ve 15.01.2026). Aynı başlıklı 7 eski sürüm kendiliğinden, yeni metnin adıyla kaldırdığı 5 belge de proje sahibinin onayıyla aramadan çıkarıldı. Aramaya açık belge sayısı 137. Karar verilemeyen 15 durum [onay listesinde](data/reports/onay-listesi.csv) yetkili birimi bekliyor.
+- **Çelişen hükümler:** Yürürlükteki belgeler bazı konularda farklı süreler veriyor. Asistan bunlarda tek bir süre seçmez, iki maddeyi de kaynağıyla gösterir ([config/conflicts.json](config/conflicts.json)):
+  - Muafiyet başvurusu: Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği Madde 9 "en geç bir ay", Muafiyet ve İntibak İşlemleri Yönergesi Madde 5 "en geç 2 hafta".
+  - Tıp Fakültesinde sınav sonucuna itiraz: Eğitim-Öğretim ve Sınav Yönetmeliği Madde 25 "yedi gün", Sınav Uygulama, Ölçme ve Değerlendirme Yönergesi Madde 24 "5 (beş) iş günü".
+  - Hazırlık muafiyetinde sınav belgesinin geçerliliği: Yabancı Dil Eğitim ve Öğretim Yönetmeliği "son üç yıl", İngilizce Hazırlık Sınıfları Yönergesi "son iki yıl".
+- **E-imza ön yazısı:** Afet ve Acil Durum Koordinatörlüğü Yönergesinin ilk sayfası e-imza ön yazısıydı; personel adı, telefon ve belge doğrulama kodu içeriyordu. Bu tür sayfalar artık indekse alınmıyor; indekste "Pin Kodu" geçen parça kalmadığı doğrulandı.
+
+## Ölçüm sonuçları
+
+Sorular `backend/evaluation/questions.txt` dosyasında: 111 yanıtlı, 35 kapsam dışı. Ayarlar yalnızca `dev` sorularıyla yapıldı, ardından `test` soruları bir kez çalıştırıldı.
+
+| Ölçüm | Sonuç |
+|---|---|
+| Arama: doğru madde ilk 8 sonuçta (test) | %96 |
+| Kapsam dışı soruda doğru ret | 33/35 (%94,3; hedef %95) |
+| Yanıtlı soruda yanlış ret | 6/111 |
+| Yanıtta beklenen madde kaynak olarak var | 94/105 |
+
+Yanıt ölçümleri yerel `qwen2.5:7b-instruct-q4_K_M` modeliyle (6 GB ekran kartı) yapıldı. Bilinen zayıflıklar: yanıt bazen kaynaktaki bilginin bir kısmını atlıyor (yemekhane saatleri sorusunda yalnızca akşam saati), birkaç kapsam dışı soruya yakın konulu bir maddeyle yanıt veriyor. Daha güçlü bir modelle karşılaştırma `.env` üzerinden yapılabilir. Ayrıntılar: [yanit-olcumu.txt](data/reports/yanit-olcumu.txt), örnek yanıtlar: [ornek-yanitlar.txt](data/reports/ornek-yanitlar.txt).
+
+## Docker ile çalıştırma
+
+Sunucu kurulumu, güncelleme, ters vekil sunucu ve HTTPS ayrıntıları [docs/dagitim.md](docs/dagitim.md) içindedir. Kısaca:
+
+```sh
+cp .env.example .env
+docker compose build
+docker compose up -d qdrant ollama
+docker compose --profile jobs run --rm models
+docker compose --profile jobs run --rm ingest
+docker compose --profile jobs run --rm index
+docker compose up -d
+```
+
+Asistan `http://127.0.0.1:8080/` adresinde açılır. NVIDIA GPU ve NVIDIA Container Toolkit gerekir. Bilgisayarda zaten çalışan Ollama ile denemek için `compose.host-ollama.yaml` eklenir:
+
+```powershell
+docker compose -f compose.yaml -f compose.host-ollama.yaml up -d qdrant api web
+```
+
+Yerel uçtan uca deneme bu ikinci yolla yapıldı. Ollama container imajı bu makinede Docker Desktop'ın TLS zaman aşımı ("TLS handshake timeout") nedeniyle indirilemediği için `ollama` servisi ve `models` işi henüz gerçek ortamda denenmedi.
+
+Düzenli güncelleme için `deploy/update.sh` cron ile çalıştırılır; asistan üniversitenin ters vekil sunucusunun arkasındaysa Nginx şablonuna `set_real_ip_from` eklenmelidir (rehberde anlatılıyor).
+
+## Kurulum (geliştirme)
 
 Gerekenler: Python 3.12, [uv](https://docs.astral.sh/uv/) ve arayüz için Node.js 22.
 
