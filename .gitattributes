@@ -1,0 +1,6 @@
+# Container içinde çalışan dosyalar Windows'ta da LF satır sonuyla kalsın.
+*.sh text eol=lf
+*.template text eol=lf
+*.conf text eol=lf
+Dockerfile text eol=lf
+compose*.yaml text eol=lf

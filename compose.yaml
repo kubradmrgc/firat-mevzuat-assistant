@@ -1,0 +1,90 @@
+# Fırat Üniversitesi Mevzuat Asistanı
+#   docker compose up -d --build     → arayüz http://localhost:${WEB_PORT:-8080}
+# Ayarlar proje kökündeki .env dosyasından okunur (.env.example'a bakın).
+# Yalnızca web servisi dışarıya port açar; model, vektör veritabanı ve API iç ağda kalır.
+name: firat-mevzuat
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: firat-mevzuat-backend
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    # Container içinde servis adları kullanılır; .env'deki yerel adresleri ezer.
+    OLLAMA_URL: http://ollama:11434
+    QDRANT_URL: http://qdrant:6333
+    API_HOST: 0.0.0.0
+    API_PORT: "8000"
+    # API'ye yalnızca iç ağdaki Nginx ulaşır ve X-Forwarded-For'u kendisi yazar; bu yüzden ona güvenilir.
+    # Aksi halde bütün kullanıcılar Nginx'in adresinden geliyor görünür ve hız sınırını paylaşır.
+    TRUSTED_PROXIES: "*"
+  volumes:
+    - mevzuat-data:/app/data
+
+services:
+  ollama:
+    image: ollama/ollama:0.40.3
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      OLLAMA_FLASH_ATTENTION: "1"
+      # Soru gömme modeli (bge-m3) ile dil modeli birlikte bellekte kalır.
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_KEEP_ALIVE: "24h"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.4-unprivileged
+    volumes:
+      - qdrant-storage:/qdrant/storage
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    restart: unless-stopped
+
+  api:
+    <<: *backend
+    depends_on:
+      ollama:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_LOGO_URL: ${VITE_LOGO_URL:-}
+    image: firat-mevzuat-web
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    environment:
+      FRAME_ANCESTORS: ${FRAME_ANCESTORS:-https://mevzuat.firat.edu.tr}
+      LOGO_ORIGIN: ${LOGO_ORIGIN:-https://mevzuat.firat.edu.tr}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  # Ham PDF'ler, kayıt veritabanı, gömme önbelleği, yanıt önbelleği ve raporlar.
+  mevzuat-data:
+  qdrant-storage:
+  ollama-models:
