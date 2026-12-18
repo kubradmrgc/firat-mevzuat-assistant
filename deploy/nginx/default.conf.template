@@ -1,0 +1,93 @@
+# ${...} ile yazılan değerler container başlarken ortam değişkenlerinden doldurulur:
+#   API_UPSTREAM     API container'ının adresi (api:8000)
+#   FRAME_ANCESTORS  widget.html'i iframe içinde açabilecek siteler, boşlukla ayrılmış
+#   LOGO_ORIGIN      logonun yüklendiği adres
+# Nginx'in kendi değişkenleri ($host gibi) envsubst tarafından değiştirilmez.
+
+# Nginx düzeyinde ikinci bir sınır: aynı adresten dakikada en çok 20 soru, ani 5 soruluk artışa izin.
+limit_req_zone $binary_remote_addr zone=soru:10m rate=20r/m;
+limit_req_status 429;
+
+upstream api {
+    server ${API_UPSTREAM};
+    keepalive 8;
+}
+
+server {
+    listen 80;
+    server_name _;
+    server_tokens off;
+    root /usr/share/nginx/html;
+    charset utf-8;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    # Yalnızca widget sayfası başka sitelerin iframe'inde açılabilir; diğer sayfalar hiçbir yerde açılamaz.
+    set $frame_ancestors "'none'";
+
+    # Bu başlıklar sunucu düzeyindedir; konumlarda add_header yazılmadığı için hepsine uygulanır.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: ${LOGO_ORIGIN}; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors $frame_ancestors" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Soru akışı: SSE yanıtı tamponlanmadan, geldiği anda istemciye iletilir.
+    location = /api/ask {
+        limit_req zone=soru burst=5 nodelay;
+        client_max_body_size 8k;
+        proxy_pass http://api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        # İstemcinin gönderdiği X-Forwarded-For yok sayılır; API hız sınırını gerçek adrese uygular.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+    }
+
+    location /api/ {
+        client_max_body_size 8k;
+        proxy_pass http://api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /widget.html {
+        set $frame_ancestors "'self' ${FRAME_ANCESTORS}";
+        expires -1;
+    }
+
+    # Sitedeki <script> etiketi her zaman bu adı yükler; güncellemeler birkaç dakikada yayılır.
+    location = /widget.js {
+        expires 5m;
+    }
+
+    # Dosya adları içeriğin özetini taşır; değişince adı da değişir.
+    location /assets/ {
+        expires 1y;
+        access_log off;
+    }
+
+    location = / {
+        expires -1;
+        try_files /index.html =404;
+    }
+
+    location / {
+        try_files $uri =404;
+    }
+}
