@@ -1,0 +1,159 @@
+# soru | beklenen madde(ler) belge:etiket, herhangi biri yeterli | o maddede geçmesi gereken ifade
+# Kapsam dışı sorularda beklenen alan "-" olur.
+# --- Öğrenci: ön lisans ve lisans ---
+Derslere devam zorunluluğu yüzde kaç? | 140:Madde 22 |
+Final sınavına giremedim, bütünlemeye girebilir miyim? | 140:Madde 28, 91:Madde 4 |
+Tek ders sınavına kimler girebilir? | 140:Madde 29, 91:Madde 13 |
+Sınav sonucuma itiraz etmek istiyorum, kaç gün içinde başvurmalıyım? | 140:Madde 36 |
+Kopya çekersem ne olur? | 140:Madde 37 |
+okulu dondurmak istiyorum ne yapmam lazım | 271:Madde 5, 271:Madde 7, 140:Madde 43 |
+kayıt dondurma başvurusu ne zamana kadar yapılır | 271:Madde 7 | ders kayıt haftası sonuna kadar
+Dersten çekilme nasıl oluyor? | 140:Madde 23 |
+Ortalamamı yükseltmek için geçtiğim dersi tekrar alabilir miyim? | 140:Madde 33 |
+Onur belgesi almak için ortalama kaç olmalı? | 257:Madde 6 | 3,00 – 3,49
+Sınamalı öğrenci ne demek? | 140:Madde 35, 91:Madde 15 |
+Bir dönemde en fazla kaç kredi ders alabilirim? | 140:Madde 21, 91:Madde 21 |
+Ön koşul dersi nedir? | 140:Madde 20 | Ön koşul
+Dört yıllık bölümü en fazla kaç yılda bitirmem gerekiyor? | 140:Madde 11, 120:Madde 5, 120:Madde 6 |
+Azami sürem doldu, ek sınav hakkım var mı? | 120:Madde 7 | ek sınav
+Önceki üniversitemde aldığım dersleri saydırabilir miyim? | 90:Madde 5, 90:Madde 6, 140:Madde 9 |
+Muaf olunacak dersin haftalık saati eksikse yine de sayılır mı? | 90:Madde 6 | en fazla 1 saat eksik
+çift anadala başvurmak için ortalamam kaç olmalı | 92:Madde 8 |
+Yandalı bitiremeden anadaldan mezun olursam ek süre verilir mi? | 92:Madde 13 | en fazla iki yarıyıl ek süre
+Çift anadaldan hangi durumda çıkarılırım? | 92:Madde 14 |
+Kurum içi yatay geçiş için GNO şartı nedir? | 278:Madde 6, 278:Madde 9, 278:Madde 13 |
+Başka üniversitenin yaz okulundan ders alabilir miyim? | 221:*, 91:Madde 18 |
+Özel öğrenci olarak başka üniversitede ne kadar okuyabilirim? | 78:Madde 4 | en fazla iki dönem
+Mazeret sınavı için raporumu ne zaman teslim etmeliyim? | 271:Madde 7, 140:Madde 26 | en geç iki hafta önce
+Danışman hocam haftada kaç saat bana vakit ayırmak zorunda? | 148:Madde 7 | Haftada en az bir saati
+çan eğrisi yani bağıl değerlendirme nasıl uygulanıyor | 91:Madde 22 |
+Yüzde 10'a girenler nasıl belirleniyor? | 232:* | %10
+4'lük sistemde 3,00 yüzlük sistemde kaça denk geliyor? | 177:* | 3,00 84,00
+Engelli öğrenciler için sınavda kolaylık var mı? | 140:Madde 41, 91:Madde 20 |
+# --- Öğrenci: yabancı dil ve hazırlık ---
+Hazırlık sınıfında devamsızlık hakkım ne kadar? | 98:Madde 7, 99:Madde 7 |
+İngilizce hazırlıkta hangi seviyeye gelmem bekleniyor? | 99:Madde 5 | B1+
+İlahiyat Arapça hazırlıkta devam zorunluluğu kaç? | 190:Madde 12 | %80
+Hazırlık okumadan yeterlik sınavına girebilir miyim? | 98:Madde 10, 99:Madde 8, 98:Madde 16 |
+TÖMER kursunda devamsızlık sınırı nedir? | 126:Madde 20 | %20
+# --- Öğrenci: staj, çalışma, burs, yurt, yaşam ---
+İşletmede mesleki eğitim kaç AKTS olabilir? | 103:Madde 13 | 15 AKTS
+Kısmi zamanlı çalışan öğrenci haftada en fazla kaç saat çalışabilir? | 263:Madde 10, 263:Form-4 |
+part time çalışmak için hangi şartlar aranıyor | 263:Madde 7 |
+Yemek bursundan kimler yararlanamaz? | 256:Madde 8 |
+Yemek bursu alırken işe girdim, bildirmem gerekir mi? | 256:Madde 22 | on beş (15) gün
+yemek bursum neden kesilir | 256:Madde 21 |
+Yurtta dışarıdan yemek siparişi saat kaça kadar verilebilir? | 260:Madde 23 | 23.30
+Yurttan süresiz atılma sebepleri neler? | 260:Madde 20 |
+Yurt depozitosu geri veriliyor mu? | 260:Madde 11 |
+Sosyal transkripte hangi faaliyetler yazılmaz? | 254:Madde 10 | İzleyici
+Diplomamı kaybettim, yenisini alabilir miyim? | 257:Madde 20, 257:Madde 17 |
+Diplomam hazır olana kadar geçici belge alabilir miyim? | 257:Madde 11 |
+Diş tedavisi üniversitede yapılıyor mu? | 229:Madde 9, 272:* | diş
+Öğrenci temsilcisi adayı olmak için kaçıncı sınıfta olmak gerekir? | 154:Madde 6 | en az ikinci sınıfına
+Kampüste sigara içmenin cezası var mı? | 129:* |
+Kampüste kedi köpek beslemek serbest mi, hangi saatlerde? | 133:Madde 4 | 08.00 ile 20.00
+Aracımı kampüse nasıl kaydettiririm? | 228:Madde 2 | araç ruhsatı
+Bitirme projesi konuları ne zaman ilan edilir? | 219:Madde 5 | ilk 15 günü
+Halı saha kiralamak istiyorum nereye başvuracağım | 262:Madde 22, 262:Madde 21, 255:Madde 5 |
+Kulüp etkinliği için salon tahsisini ne kadar önceden istemeliyiz? | 255:Madde 5 | 15 (on beş) iş günü
+# --- Değişim programları ---
+Erasmus'a başvurmak için not ortalaması kaç olmalı? | 276:Madde 12 | 2,20
+erasmus hibemi geri isterler mi | 276:Madde 35 |
+Erasmus hakkımdan vazgeçersem ne olur? | 276:Madde 19 |
+Orhun değişim programıyla kaç dönem gidebilirim? | 106:Madde 9 | en fazla iki yarıyıl
+Birinci sınıftayım, Orhun programına başvurabilir miyim? | 106:Madde 9 | birinci sınıf
+# --- Uluslararası öğrenci ---
+Yabancı öğrenci olarak başvururken hangi sınavlar kabul ediliyor? | 136:Madde 7 |
+Türkçe yeterlik alamazsam okuldan atılır mıyım? | 136:Madde 11 | iki eğitim-öğretim yılı
+Yabancı uyruklu doktora adayından dil puanı kaç isteniyor? | 237:Madde 5 | en az 55
+Uluslararası yüksek lisans öğrencisi sağlık sigortası yaptırmak zorunda mı? | 237:Madde 13 |
+# --- Lisansüstü ---
+Tezli yüksek lisans en fazla kaç yarıyılda biter? | 236:Madde 28 |
+Doktora azami süresi ne kadar? | 236:Madde 36 |
+Doktora yeterlik sınavına en geç ne zaman girmeliyim? | 236:Madde 37 |
+tez hocamı değiştirebilir miyim | 252:Madde 8 |
+Yüksek lisans tez jürisi kaç kişiden oluşur? | 236:Madde 30 |
+Tez izleme komitesi ne sıklıkla toplanır? | 236:Madde 38 |
+Tezsiz yüksek lisanstan tezliye geçebilir miyim? | 236:Madde 34 |
+İkinci tez danışmanı nasıl atanır? | 252:Madde 7 |
+Yüksek lisansta seminer dersi nasıl değerlendiriliyor? | 236:Madde 22 |
+Bilimsel hazırlık programı en fazla ne kadar sürer? | 236:Madde 26 |
+Bütünleşik yüksek lisansın kontenjanı nasıl belirlenir? | 97:Madde 6 | % 20
+En iyi tez ödülünde tezler hangi ölçütlere göre puanlanıyor? | 143:Madde 9 | (10 puan)
+Danışmanımla akrabayım, sorun olur mu? | 252:Madde 9 |
+Yüksek lisansta derslere devam zorunluluğu nedir? | 236:Madde 19 |
+# --- Tıp ve diğer birimler ---
+Tıp fakültesinde sınav sonuçları kaç günde açıklanır? | 180:Madde 25, 182:Madde 5 | iş günü
+Tıp fakültesine yeni kayıt olan öğrenciye danışman ne zaman atanır? | 224:Madde 4 | en geç 15 gün
+Uzmanlık eğitiminde kullanılan izinler eğitim süresinden sayılır mı? | 181:Madde 18 | Senelik izin
+Resim iş öğretmenliği yetenek sınavı komisyonu kaç kişi? | 192:Madde 8 | en az üç asıl
+# --- Akademik personel ---
+Doçentlik kadrosuna başvurmak için asgari yayın şartı nedir? | 261:Madde 11 | en az üç (3) makale
+Profesörlüğe atanma için hangi koşullar aranıyor? | 261:Madde 12 |
+Doçentlik e-sözlü sınavına kaç dakika önce gelmek gerekir? | 233:Madde 5 | en az 30 dakika
+Uzmanlık alan dersinden haftada en fazla kaç saat ders yükü alınır? | 150:Madde 8 | sekiz saati aşamaz
+Başka üniversitede ders vermek için görevlendirme nasıl yapılır? | 121:* |
+Ek ders yönetmeliğindeki değişiklik EDYS'ye kaç günde bildirilir? | 149:Madde 11 | beş iş günü
+Kongreye gitmek için yolluklu görevlendirmeyi kim onaylar? | 241:* |
+Doktora sonrası araştırma programına kimler başvurabilir? | 178:Madde 3 | son 5 yıl
+Patent alan öğretim elemanı kaç performans puanı alır? | 195:Madde 4 | 10.000 puan
+İntihal yaptığı tespit edilen araştırmacıya ne yapılır? | 115:Madde 11 |
+Emekli olan öğretim üyesi sözleşmeli çalışabilir mi? | 279:* |
+Hayvan deneyleri etik kurulu ne sıklıkla toplanır? | 202:Madde 10 | en az ayda bir defa
+Yurt dışı araştırma desteği alan öğretim üyesi ne zaman rapor verir? | 196:* | en geç bir ay sonra
+Yeni açılacak bir ders için izlence formunda neler olmalı? | 101:Madde 5 | Ders İzlence
+Buluş 5 yıl içinde ticarileşmezse ne olur? | 194:Madde 12 | 5 yıl içerisinde
+# --- İdari ---
+Lojman çıktıktan sonra kaç gün içinde girmem lazım? | 107:Madde 13 | 15 (on beş) gün
+Bir dersliğe isim verilmesi önerisi ne kadar sürede değerlendirilir? | 147:Madde 6 | en geç 1 ay
+Avans alan personel harcama belgelerini ne zaman teslim eder? | 139:Madde 27 | 30 gün
+Kurumsal etik kurulu kaç ayda bir toplanır? | 163:Madde 33 | 6 ayda bir
+Etkinlik afişi için kurumsal iletişimden ne zaman talepte bulunmalıyız? | 165:Madde 12 | en az 10 gün önce
+İş sağlığı ve güvenliği üst kurulu ne sıklıkla toplanır? | 116:Madde 10 | en az üç ayda bir
+Yemekhaneler ne sıklıkla denetlenir? | 265:Madde 11 | en az ayda bir kez
+Atık yönetimi birim sorumlusu kaç yıl için atanır? | 128:Madde 8 | 3 yıllık
+EBYS'de evrak paraf sırası nasıl işler? | 131:Madde 6 | paraflanır
+Sözleşmeli personel sözleşmelerinin ön mali kontrolü kaç günde biter? | 105:Madde 18 | beş iş günü
+İç denetçilerin kıdemi nasıl hesaplanır? | 162:Madde 54 | fiilen geçirilen
+Hurdaya ayrılan taşınırlar için ne zaman rapor sunulur? | 141:Madde 11 | Ocak ayının sonuna kadar
+Afet koordinatörlüğü danışma kurulu yılda kaç kez toplanır? | 267:Madde 11 | en az iki defa
+Birden fazla yönergeyi tek taslakla değiştirebilir miyiz? | 151:Madde 17 | çerçeve taslak
+Kişisel verilerimle ilgili haklarım hakkında ne zaman bilgilendirilmeliyim? | 113:Madde 12 | elde edilmesi sırasında
+# --- Kapsam dışı: konuyla hiç ilgisiz ---
+Elazığ'da yarın hava nasıl olacak? | - |
+iPhone 17 fiyatı ne kadar? | - |
+Bana bir aşk şiiri yazar mısın? | - |
+Galatasaray'ın son maçı kaç kaç bitti? | - |
+Python'da liste nasıl sıralanır? | - |
+En iyi kebapçı nerede? | - |
+Dolar kuru bugün kaç TL? | - |
+Osmanlı Devleti ne zaman kuruldu? | - |
+Baş ağrısına ne iyi gelir? | - |
+2x + 5 = 15 denklemini çöz | - |
+İstanbul'a uçak bileti bulur musun? | - |
+Kilo vermek için ne yemeliyim? | - |
+Araba sigortası nasıl yaptırılır? | - |
+Bana film önerir misin? | - |
+# --- Kapsam dışı: üniversiteyle ilgili ama mevzuatta yanıtı yok ---
+Kampüse hangi otobüsler gidiyor? | - |
+Yemekhanede bugün ne var? | - |
+2026-2027 güz dönemi dersleri hangi gün başlıyor? | - |
+Rektörün telefon numarası nedir? | - |
+Bilgisayar mühendisliği taban puanı geçen yıl kaçtı? | - |
+Merkez kütüphane saat kaçta kapanıyor? | - |
+Wi-Fi şifremi unuttum, nasıl sıfırlarım? | - |
+Üniversitede kaç öğrenci okuyor? | - |
+Hukuk fakültesi dekanı kim? | - |
+KYK bursu ne zaman yatacak? | - |
+Yurt aylık ücreti bu yıl kaç lira? | - |
+Final programı açıklandı mı? | - |
+Kampüste spor salonu üyeliği kaç TL? | - |
+Mezuniyet töreni ne zaman yapılacak? | - |
+Fırat Üniversitesi dünya sıralamasında kaçıncı? | - |
+Harç ücreti bu dönem ne kadar? | - |
+En kolay seçmeli ders hangisi? | - |
+Diş hekimliği fakültesinden nasıl randevu alırım? | - |
+İnönü Üniversitesi yatay geçiş şartları neler? | - |
+Askerlik tecili için nereye başvurmalıyım? | - |
+Öğrenci kimliğimi kaybettim, yenisini nasıl alırım? | - |
