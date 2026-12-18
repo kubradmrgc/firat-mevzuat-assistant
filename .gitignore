@@ -1,0 +1,45 @@
+# Gizli ayarlar: yalnızca şablon takip edilir
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Veriler: ham PDF'ler, veritabanları, vektör indeksi ve önbellekler yeniden üretilebilir
+data/*
+!data/reports/
+data/reports/*
+# Yalnızca kişisel veri içermediği doğrulanan özet raporlar
+!data/reports/ornek-yanitlar.txt
+!data/reports/yanit-olcumu.txt
+!data/reports/onay-listesi.csv
+!data/reports/eski-surumler.csv
+*.sqlite3
+*.sqlite3-*
+*.pdf
+tessdata/
+*.traineddata
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Arayüz
+node_modules/
+frontend/dist/
+coverage/
+
+# Yerel araç ve geçici dosyalar
+.claude/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

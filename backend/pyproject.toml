@@ -1,0 +1,36 @@
+[project]
+name = "firat-mevzuat"
+version = "0.1.0"
+description = "Fırat Üniversitesi mevzuat asistanı"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "pymupdf>=1.25",
+    "selectolax>=1.0",
+    "rapidfuzz>=3.10",
+    "qdrant-client>=1.12",
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+]
+
+[project.optional-dependencies]
+claude = ["anthropic>=0.80"]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
